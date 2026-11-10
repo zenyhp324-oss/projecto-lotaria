@@ -1,30 +1,13 @@
 # Versao 1.0
-def menu_principal():
-   print("""
-1 - Consultar
-2 - Agendar Sorteio Jogar
-3 - Emissao de sorteios""")
-   
-def main_principal():
-   while True:
-      menu_principal()
 
-      Escolha = input("Escolha:")
-
-      # Para Escolha 1 deve pedir o codigo gerado
-      # Para 3 mostra Sorteios disponiveis os que permitidos
-
-      if Escolha == "2":
-         main_horario()
-      else:
-         print("Funcionalidade Pendente.")
-
-
+ARQUIVO = "dados_lotaria.json"
 from datetime import datetime
 from rich.console import Console
+from rich import print
 import time
 import random
 import json
+import os
 ###########
 limite1 = 10
 hora_atual = datetime.now().hour
@@ -36,11 +19,101 @@ limite3 = 16
 limite4 = 19
 
 
-dados = {"dados": []}
+def ajuda():
+   print(f"""Nos sorteiamos 5 numeros em 3 em 3 horas
+Se desejas jogar clica no menu o numero 2 e mete os dados do seu sorteio e a nossa aplicacao vai gerar um codigo de 13 digitos este codigo voce ira usar para consultar
+
+{"[red]"}ATENCAO:{"[/]"}
+{"[red]"}Nao permitimos Agendar Um sorteio quando a hora desejada passar{"[/]"}
+{"[green]"}
+As Horas Dos sorteios sao:
+Primeiro: 10:00
+Segundo:13:00
+Terceiro:16:00
+Quarto e ultimo do dia: 19:00 """)
+
+
+
+
+def consultar_lotaria():
+   dados = carregar_dados()
+
+   if not dados["dados"]:
+      print("Vazio.")
+      return
+
+
+   codigo = input("Digite o seu codigo:")
+   if isinstance(codigo, str) and len(codigo) == 13:
+      resultado1 = [dados1 for dados1 in dados["dados"] if codigo in dados1["codigo"] ]
+
+      if resultado1:
+         for seu_dados in resultado1:
+          print("- " * 40)
+          print(f"""Emissao:{seu_dados["Emissao"]}
+Sorteio das: {seu_dados["Sorteio das"]}
+Valor Apostado: {seu_dados["Valor Apostado"]}
+codigo:  {seu_dados["codigo"]}
+numeros_escolhidos: {seu_dados["numeros_escolhidos"]}
+Ganhou: pendente
+--------------------------------------------------------------------------------""""")
+      else:
+         print("Codigo errado")
+
+   else:
+         print("Codigo errado.")
+# Aqui ainda nao tem a verificacao do pendente entao para todos vira isto
+
+def menu_principal():
+   print("""
+1 - Consultar
+2 - Agendar Sorteio Jogar
+3 - Ajuda
+0 - Sair""")
+def main_principal():
+   while True:
+      menu_principal()
+
+      Escolha = input("Escolha:")
+
+      # Para Escolha 1 deve pedir o codigo gerado
+      # Para 3 mostra Sorteios disponiveis os que permitido
+      if Escolha == "1":
+         consultar_lotaria()
+
+      elif Escolha == "2":
+         main_horario()
+      elif Escolha == "3":
+         ajuda()
+      elif Escolha == "0":
+         print("Thank you for play came again soon.")
+         return
+      else:
+         print("Funcionalidade Pendente.")
+
+def carregar_dados():
+   if not os.path.exists(ARQUIVO):
+      return {"dados":[]}
+
+   with open(ARQUIVO, "r", encoding="utf-8") as arquivo:
+
+
+      try:
+         dados2 = json.load(arquivo)
+      except json.JSONDecodeError:
+         return {"dados": []}
+   if not isinstance(dados2, dict):
+      return {"dados":[]}
+   return dados2   
+
+
+
+
+
 
 
 def salvar_dados(dados):
-   with open("estoque.json", "w", encoding="utf-8") as arquivo:
+   with open(ARQUIVO, "w", encoding="utf-8") as arquivo:
       json.dump(dados, arquivo)
 
 
@@ -54,6 +127,9 @@ def processar():
       spinner="dots"
    ):
       time.sleep(2)
+
+
+
 
 
 
@@ -111,6 +187,12 @@ def main_horario():
        print("Indice invalido.")
 
 
+
+
+
+
+
+
 def menu_dinheiro():
     print("""
 1 - 50kz
@@ -129,27 +211,21 @@ def main_dinheiro(hora):
        return
     if Escolha == "1":
        
-       processar()
-       resultado(valor=50,hora=hora, )
+       resultado(valor=50,hora=hora)
        return
     elif Escolha == "2":
-       processar()
        resultado(valor=100, hora=hora)
        return
     elif Escolha == "3":
-       processar()
        resultado(valor=200, hora=hora)
        return
     elif Escolha == "4":
-        processar()
         resultado(valor=300, hora=hora)
         return
     elif Escolha == "5":
-        processar()
         resultado(valor=400, hora=hora)
         return
     elif Escolha == "6":
-       processar()
        resultado(valor=500, hora=hora)
        return
 
@@ -163,27 +239,33 @@ def main_dinheiro(hora):
 
 
 
-def resultado(valor, hora,):
+def resultado(valor, hora):
+   numero = escolher_numero()
    codigo = codigo_consulta()
+   
+
 
    minuto = datetime.now().minute
    print(f"Emissao: {hora_atual}:{minuto} ")
    print(f"Sorteio das: {hora}")
    print(f"Valor Apostado: {valor} kz")
    print(f"Codigo: {codigo}")
+   print(f"numeros escolhidos: {numero}")
+
+
    novo_registro = {
       "Emissao": f"{hora_atual}:{minuto}",
       "Sorteio das": hora,
       "Valor Apostado": valor,
-      "Codigo": codigo
+      "codigo": codigo,
+      "numeros_escolhidos": numero,
+      "ganhou": "pendente"
    }
 
-
-   dados['dados'].append(novo_registro)
-
+   dados = carregar_dados()
+   dados["dados"].append(novo_registro)
    salvar_dados(dados)
 
-   
    
 
 
@@ -202,11 +284,6 @@ def codigo_consulta():
     random.shuffle(codigo)
     codigo_str = ''.join(codigo) 
     return  codigo_str
-#main_principal()
-
-
-
-
 sorteios = []
 def sorteiar_5_numeros():
    numeros_permitidos = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]
@@ -214,24 +291,36 @@ def sorteiar_5_numeros():
    sorteios.append(numeros_permitidos)
    
 def escolher_numero():
- try:  
+ 
   contador = 0
   numeros_permitidos = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]
   numeros_escolidos = []
-
   while  contador < 5:
-   numero = int(input("Digite os numeros:"))
-   if numero in numeros_permitidos: 
-     numeros_escolidos.append(numero)
-     contador += 1
-   else:
-      print("Erro: este numero nao eh permitido apenas de 1 a 90.")
-  else:
-     print("Finalizado.")
-     return numeros_escolidos
- except ValueError:
-   print("numero invalido. ")
+   numero = input("Digite os numeros:")
 
+   if numero.isdigit():
+      numero = int(numero)
+      
+      if numero in numeros_permitidos:
+        numeros_escolidos.append(numero)
+        contador += 1 
+        if contador == 5:
+         return numeros_escolidos
+        else:
+           continue
+         
+
+      else:
+         print("Erro: este numero nao eh permitido apenas de 1 a 90.")
+   else:
+      print("Apenas numeros inteiros.")
+   
+   
+  else:  
+    processar()
+    print("Finalizado.")
+     
+    return numeros_escolidos
 main_principal()
 
 # Objetivos:
@@ -243,6 +332,7 @@ main_principal()
 # Sorteia 5 numeros em 3 em 3 hora
 # Se Ainda nao chegou a hora: Pendente
 # na versao 2.0 Tera organizacao E vamos premia os vencedores
+# Deve permitir agendar sorteios dos dias seguintes
 '''
 dados_sorteio = {
 
@@ -255,5 +345,3 @@ dados_sorteio = {
 
 
 '''
-
-
